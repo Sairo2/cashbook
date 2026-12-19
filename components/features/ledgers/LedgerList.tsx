@@ -1,5 +1,6 @@
 'use client';
 
+import { Engraving } from './Engraving';
 import * as React from 'react';
 import { ArrowUpRight, Book, Plus, ChevronRight } from 'lucide-react';
 import { Ledger } from '@/lib/supabase';
@@ -55,33 +56,20 @@ export function LedgerList({ onSelectLedger, userId }: LedgerListProps) {
     }
 
     return (
-        <div className="min-h-screen pb-36 page-enter">
-            <section className="mx-auto w-full max-w-[430px] px-6 pb-7 pt-8">
-                <p className="text-sm font-normal text-muted-foreground">Good evening</p>
-
-                <div className="mt-6">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/80">
-                        Active books
-                    </p>
-                    <div className="mt-3 flex items-end gap-2">
-                        <span className="font-sans text-[3.35rem] font-light leading-none tracking-[-0.035em] text-foreground tabular-nums">
-                            {activeBookCount}
-                        </span>
-                        <span className="pb-2 text-sm font-medium text-muted-foreground">
-                            {activeBookCount === 1 ? 'book' : 'books'}
-                        </span>
-                    </div>
-                    <div className="mt-4 flex items-center gap-3 text-[13px] text-muted-foreground">
-                        <span>{regularLedgers.length} ledger{regularLedgers.length === 1 ? '' : 's'}</span>
-                        <span className="h-1 w-1 rounded-full bg-border" />
-                        <span className="text-muted-foreground/75">Updated just now</span>
-                    </div>
+        <div className="folio min-h-screen pb-36 page-enter">
+            <section className="mx-4 mt-5">
+                <div className="folio-hero">
+                    <Engraving kind={3}/>
+                    <small>CashBook</small>
+                    <h2>Your books</h2>
+                    <p>{activeBookCount} active {activeBookCount===1?'book':'books'}</p>
+                    <footer>
+                        <span>{new Date().toLocaleDateString('en-GB',{weekday:'long', day:'numeric',month:'long'})}</span>
+                        <button onClick={()=>setIsDialogOpen(true)}><Plus size={16}/>New ledger</button>
+                    </footer>
                 </div>
             </section>
-
-            <div className="mx-auto h-px max-w-[430px] bg-gradient-to-r from-transparent via-border to-transparent" />
-
-            <section className="mx-auto w-full max-w-[430px] space-y-8 px-6 pt-7">
+            <section className="mx-auto w-full space-y-6 px-4 pt-6">
                 {telegramLedger && (
                     <button
                         type="button"
@@ -116,20 +104,7 @@ export function LedgerList({ onSelectLedger, userId }: LedgerListProps) {
                 )}
 
                 <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/80">
-                            Ledgers
-                        </h2>
-                        <button
-                            type="button"
-                            onClick={() => setIsDialogOpen(true)}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-opacity hover:opacity-70"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            New
-                        </button>
-                    </div>
-
+                    <h2 className="text-2xl font-medium tracking-tight">Ledgers</h2>
                     {regularLedgers.length === 0 ? (
                         <div className="surface-card rounded-[1.15rem] px-5 py-14 text-center">
                             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-primary/10 bg-accent">
@@ -149,7 +124,7 @@ export function LedgerList({ onSelectLedger, userId }: LedgerListProps) {
                             </Button>
                         </div>
                     ) : (
-                        <div className="divide-y divide-border/80">
+                        <div className="folio-books divide-y divide-border/60 rounded-[22px] bg-[#fffefa] px-3 shadow-sm">
                             {regularLedgers.map((ledger, index) => {
                                 const initial = ledger.name.trim().charAt(0).toUpperCase() || 'L';
 
@@ -162,22 +137,19 @@ export function LedgerList({ onSelectLedger, userId }: LedgerListProps) {
                                         onClick={() => onSelectLedger(ledger)}
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                                            <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-card text-[15px] font-medium tracking-[0.02em] text-primary">
+                                            <div className="folio-tile">
                                                 {initial}
                                             </div>
                                             <div className="min-w-0">
                                                 <h3 className="truncate text-[15px] font-medium leading-tight tracking-[-0.005em] text-foreground">
                                                     {ledger.name}
                                                 </h3>
-                                                <p className="mt-1.5 truncate text-[10px] font-medium uppercase tracking-[0.13em] text-muted-foreground/80">
-                                                    {`${ledger.categories?.length || 0} categories · ${ledger.payment_modes?.length || 0} modes`}
+                                                <p className="mt-1 truncate text-xs text-[#616b65]">
+                                                    {`${ledger.categories?.length || 0} categories · ${ledger.payment_modes?.length || 0} payment modes`}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-3">
-                                            <span className="hidden text-[12px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70 min-[380px]:inline">
-                                                Open
-                                            </span>
                                             <ChevronRight className="h-[15px] w-[15px] text-muted-foreground/45 transition-transform group-hover:translate-x-0.5" />
                                         </div>
                                     </button>
@@ -192,19 +164,6 @@ export function LedgerList({ onSelectLedger, userId }: LedgerListProps) {
                     <TelegramLinkCard onLinked={loadLedgers} />
                 </div>
             </section>
-
-            {/* Floating Add Button */}
-            {(regularLedgers.length > 0 || telegramLedger) && (
-                <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8">
-                    <Button
-                        onClick={() => setIsDialogOpen(true)}
-                        className="h-[52px] w-full rounded-[15px] border border-primary/20 bg-accent text-sm font-semibold text-primary shadow-[0_1px_0_rgba(255,255,255,0.6)_inset,0_14px_30px_rgba(31,122,98,0.14)] transition-all hover:brightness-[1.03] active:scale-[0.98]"
-                    >
-                        <Plus className="mr-1.5 h-4 w-4 stroke-[2]" />
-                        Add Ledger
-                    </Button>
-                </div>
-            )}
 
             <AddLedgerDialog
                 isOpen={isDialogOpen}

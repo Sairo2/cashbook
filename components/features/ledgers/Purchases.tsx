@@ -1,7 +1,10 @@
 'use client';
 
+import { Engraving } from './Engraving';
+import { Search, X, Pencil, ArrowUpRight, ScanLine } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import {
+    subMonths,
     addDays,
     addYears,
     format,
@@ -99,6 +102,7 @@ export function Purchases({
     const [items, setItems] = useState<SavedPurchase[] | null>(null);
     const [retry, setRetry] = useState(0);
     const [section, setSection] = useState(0);
+    const [searching, setSearching] = useState(false);
     const [query, setQuery] = useState('');
     const [amountText, setAmountText] = useState('');
     const [edit, setEdit] = useState<(Purchase & { id?: string }) | null>(null);
@@ -294,104 +298,180 @@ export function Purchases({
         );
     }
     return (
-        <section className="space-y-4 text-sm">
-            <div className="flex gap-1 rounded-xl bg-muted p-1">
-                {['Returns', 'Subscriptions', 'Warranties'].map((s, i) => (
-                    <button
-                        key={s}
-                        aria-pressed={section === i}
-                        className="flex-1 rounded-lg py-2 text-xs font-semibold aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm"
-                        onClick={() => {
-                            setSection(i);
-                            setQuery('');
-                        }}
-                    >
-                        {s}
-                    </button>
-                ))}
-            </div>
-            <div className="surface-card rounded-2xl p-4">
-                <div className="flex items-center justify-between gap-1">
-                    <h2 className="flex items-center gap-2 font-bold">
-                        <Icon size={18} className="shrink-0 text-primary" />
-                        {sections[section]}
-                    </h2>
-                    <Button size="sm" onClick={() => open()}>
-                        <Plus size={15} />
-                        Add
-                    </Button>
-                </div>
-                <p className="mt-4 text-2xl font-bold tracking-tight">
+        <section className="folio text-sm" data-kind={section}>
+            <div className="folio-hero" key={section}>
+                <Engraving kind={section} />
+                <small>
+                    <Icon size={14} />
+                    {sections[section]}
+                </small>
+                <h2
+                    style={
+                        subscription && monthly >= 100000
+                            ? { fontSize: '7cqw' }
+                            : undefined
+                    }
+                >
                     {subscription
-                        ? money(monthly) + ' / month'
-                        : current.length +
-                          (section === 0 ? ' returnable' : ' covered')}
+                        ? money(monthly)
+                        : section === 0
+                          ? current.length + ' returnable'
+                          : current.length + ' covered'}
+                </h2>
+                <p>
+                    {subscription
+                        ? 'Per month · ' + money(monthly * 12) + ' a year'
+                        : section === 0
+                          ? 'Open return windows'
+                          : 'Items under warranty'}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {subscription && <span>{money(monthly * 12)} / year</span>}
-                    {overdue > 0 && (
-                        <span className="rounded-full bg-destructive/10 px-2 py-1 font-semibold text-destructive">
-                            {overdue} overdue
-                        </span>
-                    )}
-                    <span
-                        className={
-                            soon
-                                ? 'rounded-full bg-primary/10 px-2 py-1 font-semibold text-primary'
-                                : ''
-                        }
-                    >
-                        {soon
-                            ? soon + ' due in the next 7 days'
-                            : 'Nothing due in the next 7 days'}
+                <footer>
+                    <span>
+                        {overdue
+                            ? overdue + ' overdue'
+                            : soon
+                              ? soon +
+                                (section === 0
+                                    ? ' closing within 7 days'
+                                    : section === 1
+                                      ? ' renewing within 7 days'
+                                      : ' expiring within 7 days')
+                              : current.length
+                                ? 'Nothing due in 7 days'
+                                : 'No active deadlines'}
                     </span>
-                </div>
+                    <button onClick={() => open()}>
+                        <Plus size={16} />
+                        {subscription ? 'Add plan' : 'Add item'}
+                    </button>
+                </footer>
+            </div>
+            <div
+                className="folio-switch"
+                role="group"
+                aria-label="Purchase trackers"
+            >
+                {['Returns', 'Subscriptions', 'Warranties'].map((s, i) => {
+                    const Symbol = icons[i];
+                    return (
+                        <button
+                            key={s}
+                            aria-pressed={section === i}
+                            onClick={() => {
+                                setSection(i);
+                                setQuery('');
+                                setSearching(false);
+                            }}
+                        >
+                            <Symbol size={21} strokeWidth={1.7} />
+                            {s}
+                        </button>
+                    );
+                })}
             </div>
             {subscription && suggestions.length > 0 && (
-                <aside className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
-                    <h3 className="font-semibold">Possible subscriptions</h3>
-                    <p className="text-xs text-muted-foreground">
-                        Matching expenses in this ledger. Review before
-                        tracking.
+                <aside className="mb-6 rounded-[20px] bg-[#e3ebf5] px-4 py-4 text-[#213853]">
+                    <h3 className="flex items-center gap-2 text-sm font-bold">
+                        <ScanLine size={18} />
+                        Possible subscriptions
+                    </h3>
+                    <p className="mt-1 text-xs">
+                        These charges repeat in your ledger.
                     </p>
                     {suggestions.map((s) => (
                         <button
-                            className="mt-3 block w-full text-left"
                             key={s.title + s.amount}
                             onClick={() => open(s)}
+                            className="mt-3 flex w-full items-center justify-between gap-2 border-t border-current/10 pt-3 text-left"
                         >
-                            <strong>
-                                {s.title} · {money(s.amount)}
-                            </strong>
-                            <span className="float-right text-primary">
+                            <span className="min-w-0 break-words">
+                                <b>
+                                    {s.title} · {money(s.amount)}
+                                </b>
+                                <span className="mt-1 block text-[11px]">
+                                    {pretty(s.previous)} & {pretty(s.bought)}
+                                </span>
+                            </span>
+                            <span className="shrink-0 rounded-full bg-white/80 px-3 py-2 text-xs font-bold">
                                 Review
                             </span>
-                            <br />
-                            <small>
-                                {pretty(s.previous)} and {pretty(s.bought)} ·{' '}
-                                {s.cycle}
-                            </small>
                         </button>
                     ))}
                 </aside>
             )}
             {rows.length > 0 && (
-                <Input
-                    type="search"
-                    aria-label="Search purchases"
-                    placeholder="Search by name, store, serial or notes"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                />
+                <>
+                    <div className="folio-heading">
+                        <h3>
+                            {
+                                [
+                                    'Return windows',
+                                    'Your plans',
+                                    'Your warranties',
+                                ][section]
+                            }
+                        </h3>
+                        <button
+                            aria-label={
+                                searching ? 'Close search' : 'Search purchases'
+                            }
+                            onClick={() => {
+                                setQuery('');
+                                setSearching(!searching);
+                            }}
+                        >
+                            {searching ? <X size={17} /> : <Search size={17} />}
+                        </button>
+                    </div>
+                    {searching && (
+                        <Input
+                            className="mb-4 h-11 rounded-full bg-white"
+                            autoFocus
+                            type="search"
+                            aria-label="Search purchases"
+                            placeholder="Name, store, serial or notes"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                        />
+                    )}
+                </>
             )}
             {!visible.length && (
-                <p className="p-4 text-center text-muted-foreground">
-                    {rows.length
-                        ? 'No matches.'
-                        : subscription
-                          ? 'Add a plan manually or review suggestions when two matching monthly or annual expenses appear.'
-                          : 'Add an item from your expenses or enter it manually. You can track both deadlines together.'}
-                </p>
+                <div className="folio-empty">
+                    <h3>
+                        {rows.length
+                            ? 'No matches'
+                            : [
+                                  'Keep your options open',
+                                  'Know your monthly spend',
+                                  'Keep proof of purchase',
+                              ][section]}
+                    </h3>
+                    <p>
+                        {rows.length
+                            ? 'Try another name, store or serial number.'
+                            : [
+                                  'Pick an expense or enter a purchase to see how long you have to return it.',
+                                  'Add a recurring payment to see the full yearly cost and the next renewal date.',
+                                  'Save the serial number, receipt link and coverage dates together.',
+                              ][section]}
+                    </p>
+                    {!rows.length && (
+                        <button
+                            className="folio-link mx-auto"
+                            onClick={() => open()}
+                        >
+                            <Plus size={16} />
+                            {
+                                [
+                                    'Track a return',
+                                    'Add subscription',
+                                    'Add warranty',
+                                ][section]
+                            }
+                        </button>
+                    )}
+                </div>
             )}
             {visible.map((p) => {
                 const date = p[dateKey];
@@ -415,62 +495,102 @@ export function Purchases({
                         : days === 1
                           ? 'Tomorrow'
                           : days + ' days left';
+                const start = subscription
+                    ? subMonths(parseISO(date), p.cycle === 'annual' ? 12 : 1)
+                    : parseISO(p.bought);
+                const duration = Math.max(
+                    1,
+                    differenceInCalendarDays(parseISO(date), start),
+                );
                 return (
-                    <article
-                        key={p.id}
-                        className="surface-card rounded-2xl p-4"
-                    >
-                        <button
-                            className="w-full text-left"
-                            onClick={() => open(p)}
-                        >
-                            <span className="float-right ml-2 font-semibold">
-                                {money(p.amount)}
+                    <article key={p.id} className="folio-item">
+                        <button className="folio-row" onClick={() => open(p)}>
+                            <span aria-hidden="true" className="folio-tile">
+                                {Array.from(p.title)[0]?.toUpperCase()}
                             </span>
-                            <strong className="break-words">{p.title}</strong>
-                            <span className="block break-words text-xs text-muted-foreground">
-                                {[
-                                    p.merchant,
-                                    p.cycle,
-                                    section === 2 && p.serial,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </span>
-                            <span className="mt-3 flex items-center justify-between gap-1 text-xs">
-                                <span>
-                                    {event ? event.label + ' ' : ''}
-                                    {pretty(date)}
-                                </span>
-                                <strong
-                                    className={
-                                        active(p) && days <= 7
-                                            ? 'rounded-full bg-destructive/10 px-2 py-1 text-destructive'
-                                            : 'rounded-full bg-muted px-2 py-1 capitalize text-muted-foreground'
-                                    }
-                                >
-                                    {label}
+                            <span className="min-w-0 flex-1">
+                                <strong className="block truncate text-[15px]">
+                                    {p.title}
                                 </strong>
+                                <span className="mt-0.5 block truncate text-xs text-[#626c66]">
+                                    {[
+                                        p.merchant,
+                                        p.cycle,
+                                        section === 2 && p.serial,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') ||
+                                        'Bought ' + pretty(p.bought)}
+                                </span>
                             </span>
+                            <b className="max-w-[45%] break-all text-right tabular-nums">
+                                {money(p.amount)}
+                            </b>
                         </button>
-                        <div className="mt-3 flex gap-4 border-t pt-3 text-xs font-semibold text-primary">
-                            <button onClick={() => open(p)}>Edit</button>
+                        {active(p) && (
+                            <div className="folio-meter" aria-hidden="true">
+                                <span
+                                    style={{
+                                        width:
+                                            Math.min(
+                                                100,
+                                                Math.max(
+                                                    0,
+                                                    (days / duration) * 100,
+                                                ),
+                                            ) + '%',
+                                        background:
+                                            days <= 7 ? '#c5773e' : undefined,
+                                    }}
+                                />
+                            </div>
+                        )}
+                        <div
+                            className={
+                                'flex flex-wrap items-center justify-between gap-1 pb-3 text-xs ' +
+                                (!active(p) ? 'pt-4' : '')
+                            }
+                        >
+                            <span className="text-[#626c66]">
+                                {event ? event.label + ' ' : ''}
+                                {pretty(date)}
+                            </span>
+                            <strong
+                                className={
+                                    active(p) && days <= 7
+                                        ? 'text-[#a54c1b]'
+                                        : 'text-[var(--ink)]'
+                                }
+                            >
+                                {label.charAt(0).toUpperCase() + label.slice(1)}
+                            </strong>
+                        </div>
+                        <div className="flex flex-wrap gap-x-4 border-t border-[#eeeae2] pt-1">
+                            <button
+                                className="folio-link"
+                                onClick={() => open(p)}
+                            >
+                                <Pencil size={13} />
+                                Edit
+                            </button>
                             {p.receipt && (
                                 <a
+                                    className="folio-link"
                                     href={p.receipt}
                                     target="_blank"
                                     rel="noreferrer"
                                 >
                                     Receipt
+                                    <ArrowUpRight size={14} />
                                 </a>
                             )}
                             {event && days >= 0 && (
                                 <a
-                                    className="ml-auto flex items-center gap-1"
+                                    className="folio-link ml-auto"
                                     download="cashbook.ics"
                                     href={calendar(p, event)}
                                 >
-                                    <CalendarPlus size={14} />
+                                    <CalendarPlus size={15} />
                                     Add to calendar
                                 </a>
                             )}
@@ -488,7 +608,11 @@ export function Purchases({
                 }}
             >
                 {edit && (
-                    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl p-5">
+                    <DialogContent className="folio-sheet max-h-[90dvh] overflow-y-auto rounded-2xl p-5">
+                        <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                            <Icon size={16} />
+                            {sections[section]}
+                        </div>
                         <DialogTitle>
                             {edit.id ? 'Edit' : 'Add'}{' '}
                             {subscription ? 'subscription' : 'purchase'}
@@ -633,12 +757,28 @@ export function Purchases({
                                             'date',
                                         )}
                                     </div>
-                                    {field('serial', 'Serial number')}
                                 </>
                             )}
-                            {field('merchant', 'Store or provider')}
-                            {field('receipt', 'Receipt link (HTTPS)', 'url')}
-                            {field('notes', 'Notes or order number')}
+                            <details open={!!edit.id}>
+                                <summary>
+                                    Receipt,{' '}
+                                    {subscription
+                                        ? 'provider'
+                                        : 'serial number'}{' '}
+                                    & notes
+                                </summary>
+                                <div className="grid gap-3 pt-2">
+                                    {!subscription &&
+                                        field('serial', 'Serial number')}
+                                    {field('merchant', 'Store or provider')}
+                                    {field(
+                                        'receipt',
+                                        'Receipt link (HTTPS)',
+                                        'url',
+                                    )}
+                                    {field('notes', 'Notes or order number')}
+                                </div>
+                            </details>
                             <label>
                                 Status
                                 <select
@@ -662,20 +802,28 @@ export function Purchases({
                                     ))}
                                 </select>
                             </label>
-                            {error && (
-                                <p role="alert" className="text-destructive">
-                                    {error}
-                                </p>
-                            )}
-                            <Button disabled={busy} className="h-11">
-                                {busy
-                                    ? 'Saving…'
-                                    : edit.id
-                                      ? 'Save changes'
-                                      : subscription
-                                        ? 'Track subscription'
-                                        : 'Track purchase'}
-                            </Button>
+                            <div className="save-bar">
+                                {error && (
+                                    <p
+                                        role="alert"
+                                        className="text-destructive"
+                                    >
+                                        {error}
+                                    </p>
+                                )}
+                                <Button
+                                    disabled={busy}
+                                    className="h-12 w-full rounded-2xl bg-[#103f37]"
+                                >
+                                    {busy
+                                        ? 'Saving…'
+                                        : edit.id
+                                          ? 'Save changes'
+                                          : subscription
+                                            ? 'Track subscription'
+                                            : 'Track purchase'}
+                                </Button>
+                            </div>
                             {edit.id && (
                                 <Button
                                     type="button"

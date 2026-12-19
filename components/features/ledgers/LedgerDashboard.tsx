@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Engraving } from './Engraving';
 import { Purchases } from './Purchases';
 import { format } from 'date-fns';
 import {
@@ -11,8 +12,7 @@ import {
     Minus,
     Search,
     ArrowLeft,
-    BarChart3,
-    List,
+
     MoreVertical,
     Pencil,
     Trash2,
@@ -182,7 +182,7 @@ export function LedgerDashboard({ ledger, onBack, onLedgerUpdated, onLedgerDelet
                             <ArrowLeft className="h-5 w-5" />
                         </button>
                         <div className="min-w-0">
-                            <h1 className="text-base font-extrabold truncate leading-tight tracking-tight">{currentLedger.name}</h1>
+                            <h1 className="text-xl font-medium truncate leading-tight tracking-tight">{currentLedger.name}</h1>
                             <p className="text-[11px] text-muted-foreground">
                                 {transactions.length} Transactions
                             </p>
@@ -223,56 +223,22 @@ export function LedgerDashboard({ ledger, onBack, onLedgerUpdated, onLedgerDelet
                 </div>
             </div>
 
-            {/* Summary Cards */}
-            <div className="px-4 pt-5 pb-3">
-                <div className="grid grid-cols-3 gap-2.5 pb-5">
-                    {/* Balance */}
-                    <div className="surface-card rounded-[1.1rem] p-3 relative overflow-hidden group">
-                        <div className="flex items-center gap-1 mb-1">
-                            <Wallet className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-[9px] font-bold text-muted-foreground">Balance</span>
-                        </div>
-                        <div className={`text-sm font-black truncate tracking-tight ${balance >= 0 ? 'text-primary' : 'text-destructive'}`}>
-                            ₹{balance.toLocaleString()}
-                        </div>
-                    </div>
-
-                    {/* Cash In */}
-                    <div className="surface-card rounded-[1.1rem] p-3 relative overflow-hidden">
-                        <div className="flex items-center gap-1 mb-1">
-                            <ArrowUpCircle className="h-3 w-3 text-primary" />
-                            <span className="text-[9px] font-bold text-primary/80">Cash In</span>
-                        </div>
-                        <div className="text-sm font-black truncate tracking-tight text-primary">
-                            ₹{totalIn.toLocaleString()}
-                        </div>
-                    </div>
-
-                    {/* Cash Out */}
-                    <div className="surface-card rounded-[1.1rem] p-3 relative overflow-hidden">
-                        <div className="flex items-center gap-1 mb-1">
-                            <ArrowDownCircle className="h-3 w-3 text-destructive" />
-                            <span className="text-[9px] font-bold text-destructive/80">Cash Out</span>
-                        </div>
-                        <div className="text-sm font-black truncate tracking-tight text-destructive">
-                            ₹{totalOut.toLocaleString()}
-                        </div>
-                    </div>
-                </div>
-
-                {/* View Toggle */}
+            <div className="folio px-4 pt-2 pb-3">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                    <TabsList className="grid w-full grid-cols-3 rounded-xl border border-border bg-muted/70">
-                        <TabsTrigger value="transactions" className="gap-1.5 py-2 text-xs font-semibold">
-                            <List className="h-3.5 w-3.5" />
-                            Transactions
-                        </TabsTrigger>
-                        <TabsTrigger value="summary" className="gap-1.5 py-2 text-xs font-semibold">
-                            <BarChart3 className="h-3.5 w-3.5" />
-                            Summary
-                        </TabsTrigger>
-                        <TabsTrigger value="purchases" className="py-2 text-xs font-semibold">Purchases</TabsTrigger>
+                    <TabsList className="folio-nav w-full rounded-none border-0 bg-transparent">
+                        <TabsTrigger value="transactions">Transactions</TabsTrigger>
+                        <TabsTrigger value="summary">Summary</TabsTrigger>
+                        <TabsTrigger value="purchases">Purchases</TabsTrigger>
                     </TabsList>
+                    {activeTab!=='purchases' && <div className="folio-hero balance mb-6">
+                        <Engraving kind={4}/>
+                        <small>Ledger balance</small>
+                        <h2 style={{fontSize:Math.abs(balance)>=1000000?'6.4cqw':undefined}}>{balance<0?'−':''}₹{Math.abs(balance).toLocaleString('en-IN')}</h2>
+                        <footer>
+                            <div className="min-w-0"><span className="flex items-center gap-1 text-[#c6ead9]"><ArrowUpCircle size={15}/>Cash in</span><b className="mt-1 block break-all text-base">₹{totalIn.toLocaleString('en-IN')}</b></div>
+                            <div className="min-w-0 text-right"><span className="flex items-center justify-end gap-1 text-[#ffdcba]"><ArrowDownCircle size={15}/>Cash out</span><b className="mt-1 block break-all text-base">₹{totalOut.toLocaleString('en-IN')}</b></div>
+                        </footer>
+                    </div>}
                     <TabsContent value="purchases" className="mt-4">
                         <Purchases key={currentLedger.id} ledger={currentLedger.id} transactions={transactions} />
                     </TabsContent>
@@ -358,18 +324,18 @@ export function LedgerDashboard({ ledger, onBack, onLedgerUpdated, onLedgerDelet
             </div>
 
             {/* Fixed Action Buttons */}
-            <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30">
+            <div hidden={activeTab==="purchases"} className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30">
                 <div className="px-4 pb-5 pt-4 bg-gradient-to-t from-background via-background/95 to-transparent">
                     <div className="grid grid-cols-2 gap-2 rounded-[1.35rem] border border-border bg-card/92 p-1.5 shadow-[0_1px_0_rgba(255,255,255,0.86)_inset,0_18px_40px_rgba(41,35,26,0.16)] backdrop-blur-xl">
                         <Button
                             onClick={() => openAddDialog('cash_in')}
-                            className="h-11 rounded-[1rem] text-xs font-semibold cash-in-gradient hover:opacity-95 active:scale-[0.98] transition-all shadow-sm shadow-primary/10"
+                            className="h-11 rounded-[1rem] text-xs font-semibold bg-[#103f37] hover:opacity-95 active:scale-[0.98] transition-all shadow-sm shadow-primary/10"
                         >
                             <Plus className="mr-1 h-4 w-4 text-primary-foreground" /> Cash In
                         </Button>
                         <Button
                             onClick={() => openAddDialog('cash_out')}
-                            className="h-11 rounded-[1rem] text-xs font-semibold cash-out-gradient hover:opacity-95 active:scale-[0.98] transition-all shadow-sm shadow-destructive/10"
+                            className="h-11 rounded-[1rem] text-xs font-semibold bg-[#814431] hover:opacity-95 active:scale-[0.98] transition-all shadow-sm shadow-destructive/10"
                         >
                             <Minus className="mr-1 h-4 w-4 text-primary-foreground" /> Cash Out
                         </Button>
