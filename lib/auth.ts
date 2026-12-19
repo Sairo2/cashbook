@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { oneTimeToken } from "better-auth/plugins";
 import { Pool } from "pg";
 
 function withHttps(url: string | undefined): string | null {
@@ -45,6 +46,7 @@ function getPool() {
 }
 
 export const auth = betterAuth({
+    plugins: [oneTimeToken({ disableClientRequest: true, storeToken: "hashed", expiresIn: 2 })],
     database: getPool(),
     trustedOrigins,
     baseURL: authBaseURL,
