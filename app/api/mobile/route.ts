@@ -43,3 +43,25 @@ export async function POST(request: Request) {
         return deny();
     }
 }
+
+// One consistent, owner-scoped snapshot, including histories longer than the
+// default PostgREST row limit. Never persist this response in an HTTP cache.
+export async function GET(request: Request) {
+    const session = await auth.api.getSession({headers: request.headers});
+    if (!session) return deny();
+    const {rows} = await postgres.query(
+        `SELECT l.id, l.name, l.categories, l.payment_modes,
+          ARRAY(SELECT to_jsonb(t) - 'ledger_id' FROM transactions t
+                WHERE t.ledger_id=l.id ORDER BY t.created_at DESC, t.id) AS entries,
+          ARRAY(SELECT to_jsonb(d) FROM lendings d JOIN transactions t ON t.id=d.transaction_id
+                WHERE t.ledger_id=l.id ORDER BY d.created_at DESC, d.id) AS loans,
+          ARRAY(SELECT p.details || jsonb_build_object('id',p.id) FROM purchases p
+                WHERE p.ledger_id=l.id) AS trackers
+         FROM ledgers l WHERE l.user_id=$1 ORDER BY l.created_at DESC, l.id`,
+        [session.user.id],
+    );
+    const ledgers = rows.map(({id,name,categories,payment_modes}) => ({id,name,categories,payment_modes}));
+    const books = Object.fromEntries(rows.map(({id,entries,loans,trackers}) =>
+        [id,{entries,loans,trackers}]));
+    return Response.json({ledgers,books}, {headers});
+}
