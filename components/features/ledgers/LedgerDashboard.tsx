@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Purchases } from './Purchases';
 import { format } from 'date-fns';
 import {
     ArrowUpCircle,
@@ -261,16 +262,20 @@ export function LedgerDashboard({ ledger, onBack, onLedgerUpdated, onLedgerDelet
 
                 {/* View Toggle */}
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 rounded-xl border border-border bg-muted/70">
+                    <TabsList className="grid w-full grid-cols-3 rounded-xl border border-border bg-muted/70">
                         <TabsTrigger value="transactions" className="gap-1.5 py-2 text-xs font-semibold">
                             <List className="h-3.5 w-3.5" />
                             Transactions
                         </TabsTrigger>
                         <TabsTrigger value="summary" className="gap-1.5 py-2 text-xs font-semibold">
                             <BarChart3 className="h-3.5 w-3.5" />
-                            Visual Summary
+                            Summary
                         </TabsTrigger>
+                        <TabsTrigger value="purchases" className="py-2 text-xs font-semibold">Purchases</TabsTrigger>
                     </TabsList>
+                    <TabsContent value="purchases" className="mt-4">
+                        <Purchases key={currentLedger.id} ledger={currentLedger.id} transactions={transactions} />
+                    </TabsContent>
 
                     <TabsContent value="transactions" className="mt-4 space-y-4 animate-fade-in">
                         {/* Search */}

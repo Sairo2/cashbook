@@ -378,3 +378,13 @@ CREATE POLICY "Users can delete lending contacts" ON lending_contacts
 -- 7. telegram_link_codes - Stores short-lived linking codes
 -- 8. lendings - Stores extra lending metadata
 -- 9. lending_contacts - Stores saved phone numbers for lending reminders
+
+-- Purchase reminders never create or modify ledger entries.
+CREATE TABLE IF NOT EXISTS public.purchases (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    ledger_id uuid NOT NULL REFERENCES public.ledgers(id) ON DELETE CASCADE,
+    details jsonb NOT NULL CHECK (jsonb_typeof(details) = 'object')
+);
+CREATE INDEX IF NOT EXISTS purchases_ledger ON public.purchases (ledger_id);
+ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.purchases FROM anon, authenticated;

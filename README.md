@@ -123,3 +123,11 @@ Don't forget to set up the Telegram webhook after deployment.
 The included Vercel Cron runs a small authenticated Supabase query every Monday.
 Add the same `CRON_SECRET` value to the Vercel project environment variables;
 Vercel automatically sends it as a bearer token when invoking the cron route.
+
+### Purchases (web)
+
+Apply `migrations/20261220_purchases.sql` to the CashBook database before deploying the web update. The API uses the server DATABASE_URL role, which must have access to ledgers and purchases and bypass RLS. Keep the table private.
+
+Open a regular ledger and select **Purchases**. Add a tracker manually or copy details from a cash-out entry. Saved trackers are independent of later edits to that entry. Deleting the ledger removes its trackers. Keeping an item closes the return window and preserves warranty coverage. Returning it closes both. Use private HTTPS receipt links.
+
+Subscriptions suggests matching cash-out titles and amounts when the latest two payments are 26–35 or 360–370 calendar days apart. Confirm each suggestion and advance the renewal after paying. Cancellation records your decision in CashBook only. Calendar downloads are one-time events with a three-day reminder request. Reimport changes manually. CashBook sends no background messages.

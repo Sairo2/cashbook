@@ -254,3 +254,17 @@ export async function upsertLendingContact(
 
     return contact || localContact;
 }
+
+import type { Purchase, SavedPurchase } from './purchases';
+
+export function purchaseStore(ledger: string) {
+    const url = '/api/purchases?ledger=' + encodeURIComponent(ledger);
+    return {
+        list: () => fetchJson<SavedPurchase[]>(url, {}, true),
+        save: (item: Purchase, id?: string) => fetchJson<SavedPurchase>(
+            id ? url + '&id=' + encodeURIComponent(id) : url,
+            { method: id ? 'PUT' : 'POST', body: JSON.stringify(item) }, true),
+        remove: (id: string) => fetchJson<{id:string}>(
+            url + '&id=' + encodeURIComponent(id), { method: 'DELETE' }, true),
+    };
+}
