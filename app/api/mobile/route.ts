@@ -65,5 +65,5 @@ export async function GET(request: Request) {
     const ledgers = rows.map(({id,name,categories,payment_modes}) => ({id,name,categories,payment_modes}));
     const books = Object.fromEntries(rows.map(({id,entries,loans,trackers}) =>
         [id,{entries,loans,trackers}]));
-    return Response.json({ledgers,books}, {headers});
+    return Response.json({ledgers,books,owner:session.user.id}, {headers});
 }

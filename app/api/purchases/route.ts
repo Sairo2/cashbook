@@ -46,6 +46,17 @@ async function handle(request: Request) {
             const body = await request.json().catch(() => null);
             const error = validate(body);
             if (error) return fail(error, 400);
+            if (body.expenseId != null && body.expenseId !== '') {
+                if (typeof body.expenseId !== 'string' || !uuid.test(body.expenseId))
+                    return fail('Invalid expense.', 400);
+                const match = await postgres.query(
+                    `SELECT id FROM transactions WHERE ledger_id IN (${scope}) AND id=$3
+                     AND type='cash_out' AND person IS NULL AND settles_transaction_id IS NULL
+                     AND category NOT IN ('Lent','Borrowed','Repaid','Received')`,
+                    [...values, body.expenseId],
+                );
+                if (!match.rowCount) return fail('Expense unavailable.', 400);
+            }
             const {
                 title,
                 amount,
@@ -74,6 +85,7 @@ async function handle(request: Request) {
                     merchant,
                     serial,
                     invoiceNumber: invoiceNumber ?? '',
+                    expenseId: body.expenseId,
                     receipt,
                     notes,
                 }),
@@ -81,7 +93,7 @@ async function handle(request: Request) {
             if (method === 'POST')
                 sql = `INSERT INTO purchases(ledger_id,details) SELECT id,$3::jsonb FROM (${scope}) owned RETURNING id,details`;
             else {
-                sql = `UPDATE purchases SET details=$3 WHERE ledger_id IN (${scope}) AND id=$4 RETURNING id,details`;
+                sql = `UPDATE purchases SET details=details || $3::jsonb WHERE ledger_id IN (${scope}) AND id=$4 RETURNING id,details`;
                 values.push(id!);
             }
         }
