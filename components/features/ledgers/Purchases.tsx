@@ -1,5 +1,6 @@
 'use client';
 
+import { Invoices, uploadInvoice, type Pending } from './Invoices';
 import { Engraving } from './Engraving';
 import { Search, X, Pencil, ArrowUpRight, ScanLine } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
@@ -105,6 +106,7 @@ export function Purchases({
     const [searching, setSearching] = useState(false);
     const [query, setQuery] = useState('');
     const [amountText, setAmountText] = useState('');
+    const [pending,setPending] = useState<Pending[]>([]);
     const [edit, setEdit] = useState<(Purchase & { id?: string }) | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -138,6 +140,7 @@ export function Purchases({
     const dateKey = (['returnBy', 'renewal', 'warranty'] as const)[section];
     function open(item: Partial<SavedPurchase> = {}) {
         setError('');
+        setPending([]);
         setAmountText(item.amount ? String(item.amount) : '');
         setEdit({ ...empty(), cycle: subscription ? 'monthly' : '', ...item });
     }
@@ -151,7 +154,7 @@ export function Purchases({
             }
         } else if (
             !confirm(
-                'Delete this tracker, including its receipt link? Your ledger stays unchanged.',
+                'Delete this tracker, including all invoices and its receipt link? Your ledger stays unchanged.',
             )
         )
             return;
@@ -167,6 +170,14 @@ export function Purchases({
                         result,
                         ...old!.filter((p) => p.id !== result.id),
                     ]);
+                if(result && pending.length){
+                    setEdit(result);
+                    for(const attachment of pending){
+                        try{ await uploadInvoice(result.id, attachment) }
+                        catch(e){setError('Tracker saved. '+(e as Error).message+' Save again to retry.');return}
+                        setPending(old=>old.filter(v=>v.id!==attachment.id));
+                    }
+                }
                 if (!edit[dateKey]) setSection(edit.warranty ? 2 : 0);
             }
             setQuery('');
@@ -759,6 +770,7 @@ export function Purchases({
                                     </div>
                                 </>
                             )}
+                            <Invoices purchase={edit.id} pending={pending} onChange={setPending}/>
                             <details open={!!edit.id}>
                                 <summary>
                                     Receipt,{' '}

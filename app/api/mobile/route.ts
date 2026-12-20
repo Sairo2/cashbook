@@ -55,7 +55,9 @@ export async function GET(request: Request) {
                 WHERE t.ledger_id=l.id ORDER BY t.created_at DESC, t.id) AS entries,
           ARRAY(SELECT to_jsonb(d) FROM lendings d JOIN transactions t ON t.id=d.transaction_id
                 WHERE t.ledger_id=l.id ORDER BY d.created_at DESC, d.id) AS loans,
-          ARRAY(SELECT p.details || jsonb_build_object('id',p.id) FROM purchases p
+          ARRAY(SELECT p.details || jsonb_build_object('id',p.id,'invoices',
+                ARRAY(SELECT jsonb_build_object('id',i.id,'name',i.name,'mime',i.mime,'size',octet_length(i.content))
+                      FROM purchase_invoices i WHERE i.purchase_id=p.id ORDER BY i.created_at)) FROM purchases p
                 WHERE p.ledger_id=l.id) AS trackers
          FROM ledgers l WHERE l.user_id=$1 ORDER BY l.created_at DESC, l.id`,
         [session.user.id],
