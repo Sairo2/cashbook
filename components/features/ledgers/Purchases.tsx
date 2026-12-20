@@ -42,7 +42,7 @@ import {
 const sections = [
     'Return Radar',
     'Subscription Detective',
-    'Warranty Wallet',
+    'Invoices & warranties',
 ] as const;
 const icons = [RotateCcw, Repeat2, ShieldCheck];
 const money = (n: number) =>
@@ -102,7 +102,7 @@ export function Purchases({
     const store = useMemo(() => purchaseStore(ledger), [ledger]);
     const [items, setItems] = useState<SavedPurchase[] | null>(null);
     const [retry, setRetry] = useState(0);
-    const [section, setSection] = useState(0);
+    const [section, setSection] = useState(2);
     const [searching, setSearching] = useState(false);
     const [query, setQuery] = useState('');
     const [amountText, setAmountText] = useState('');
@@ -178,7 +178,7 @@ export function Purchases({
                         setPending(old=>old.filter(v=>v.id!==attachment.id));
                     }
                 }
-                if (!edit[dateKey]) setSection(edit.warranty ? 2 : 0);
+                if (section === 0 && !edit.returnBy) setSection(2);
             }
             setQuery('');
             setEdit(null);
@@ -205,7 +205,7 @@ export function Purchases({
         ) : (
             <p>Loading purchases…</p>
         );
-    const rows = items.filter((p) => p[dateKey]);
+    const rows = items.filter((p) => section === 2 ? !p.cycle : p[dateKey]);
     const active = (p: Purchase) =>
         deadlines(p).some(
             (d) =>
@@ -215,14 +215,14 @@ export function Purchases({
         (subscription || p[dateKey] >= today);
     const visible = rows
         .filter((p) =>
-            [p.title, p.merchant, p.serial, p.notes]
+            [p.title, p.merchant, p.serial, p.notes, p.invoiceNumber]
                 .join(' ')
                 .toLowerCase()
                 .includes(query.trim().toLowerCase()),
         )
         .sort(
             (a, b) =>
-                Number(active(b)) - Number(active(a)) ||
+                section === 2 ? b.bought.localeCompare(a.bought) : Number(active(b)) - Number(active(a)) ||
                 a[dateKey].localeCompare(b[dateKey]),
         );
     const current = rows.filter(active);
@@ -276,6 +276,7 @@ export function Purchases({
             | 'title'
             | 'merchant'
             | 'serial'
+            | 'invoiceNumber'
             | 'bought'
             | 'renewal'
             | 'returnBy'
@@ -295,7 +296,7 @@ export function Purchases({
                         type={type}
                         required={required}
                         maxLength={key === 'title' ? 150 : 1000}
-                        value={edit![key]}
+                        value={edit![key] ?? ''}
                         onChange={(e) =>
                             setEdit({ ...edit!, [key]: e.target.value })
                         }
@@ -327,14 +328,14 @@ export function Purchases({
                         ? money(monthly)
                         : section === 0
                           ? current.length + ' returnable'
-                          : current.length + ' covered'}
+                          : rows.length + (rows.length === 1 ? ' purchase' : ' purchases')}
                 </h2>
                 <p>
                     {subscription
                         ? 'Per month · ' + money(monthly * 12) + ' a year'
                         : section === 0
                           ? 'Open return windows'
-                          : 'Items under warranty'}
+                          : current.length + ' under warranty'}
                 </p>
                 <footer>
                     <span>
@@ -362,7 +363,7 @@ export function Purchases({
                 role="group"
                 aria-label="Purchase trackers"
             >
-                {['Returns', 'Subscriptions', 'Warranties'].map((s, i) => {
+                {['Returns', 'Subscriptions', 'Invoices'].map((s, i) => {
                     const Symbol = icons[i];
                     return (
                         <button
@@ -418,7 +419,7 @@ export function Purchases({
                                 [
                                     'Return windows',
                                     'Your plans',
-                                    'Your warranties',
+                                    'Purchase history',
                                 ][section]
                             }
                         </h3>
@@ -440,7 +441,7 @@ export function Purchases({
                             autoFocus
                             type="search"
                             aria-label="Search purchases"
-                            placeholder="Name, store, serial or notes"
+                            placeholder="Item, store, serial or invoice number"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                         />
@@ -464,7 +465,7 @@ export function Purchases({
                             : [
                                   'Pick an expense or enter a purchase to see how long you have to return it.',
                                   'Add a recurring payment to see the full yearly cost and the next renewal date.',
-                                  'Save the serial number, receipt link and coverage dates together.',
+                                  'File an invoice now and add warranty or return dates whenever you have them.',
                               ][section]}
                     </p>
                     {!rows.length && (
@@ -477,7 +478,7 @@ export function Purchases({
                                 [
                                     'Track a return',
                                     'Add subscription',
-                                    'Add warranty',
+                                    'Add invoice',
                                 ][section]
                             }
                         </button>
@@ -485,7 +486,7 @@ export function Purchases({
                 </div>
             )}
             {visible.map((p) => {
-                const date = p[dateKey];
+                const date = p[dateKey] || p.bought;
                 const days = differenceInCalendarDays(
                     parseISO(date),
                     parseISO(today),
@@ -495,7 +496,7 @@ export function Purchases({
                         d.label ===
                         ['Return by', 'Renews', 'Covered until'][section],
                 );
-                const label = !event
+                const label = section === 2 && !p.warranty && p.status !== 'returned' ? 'No warranty recorded' : !event
                     ? p.status
                     : days < 0
                       ? subscription
@@ -527,6 +528,7 @@ export function Purchases({
                                     {[
                                         p.merchant,
                                         p.cycle,
+                                        section === 2 && p.invoiceNumber,
                                         section === 2 && p.serial,
                                     ]
                                         .filter(Boolean)
@@ -563,7 +565,7 @@ export function Purchases({
                             }
                         >
                             <span className="text-[#626c66]">
-                                {event ? event.label + ' ' : ''}
+                                {event ? event.label + ' ' : !p[dateKey] ? 'Purchased ' : ''}
                                 {pretty(date)}
                             </span>
                             <strong
@@ -757,7 +759,7 @@ export function Purchases({
                             ) : (
                                 <>
                                     <p>
-                                        Choose one or both deadlines. Shortcuts
+                                        Both dates are optional. Shortcuts
                                         count from the purchase date.
                                     </p>
                                     <div className="grid grid-cols-1 min-[410px]:grid-cols-2 gap-2">
@@ -770,6 +772,7 @@ export function Purchases({
                                     </div>
                                 </>
                             )}
+                            {field('invoiceNumber', 'Invoice number')}
                             <Invoices purchase={edit.id} pending={pending} onChange={setPending}/>
                             <details open={!!edit.id}>
                                 <summary>

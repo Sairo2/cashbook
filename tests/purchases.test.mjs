@@ -37,7 +37,7 @@ test('rejects invalid money, unsafe links, impossible dates and inconsistent sta
         { receipt: 'javascript:void(0)' },
         { returnBy: '2026-12-19' },
         { warranty: '2027-02-29' },
-        { returnBy: '', warranty: '' },
+        { invoiceNumber: 3 },
         { status: 'cancelled' },
         { cycle: 'monthly', renewal: '2027-01-01' },
     ]) {
@@ -82,4 +82,11 @@ test('month-end renewals clamp and recover the billing day', () => {
     assert.equal(feb, '2027-02-28');
     assert.equal(advance(feb, 'monthly', '2027-01-31'), '2027-03-31');
     assert.equal(advance('2028-02-29', 'annual', '2028-02-29'), '2029-02-28');
+});
+
+test('invoices can be filed without deadlines and subscriptions still require a renewal', () => {
+    const invoice = {...item, invoiceNumber:'INV-043', returnBy:'', warranty:''};
+    assert.equal(validate(invoice), null);
+    assert.deepEqual(deadlines(invoice), []);
+    assert.ok(validate({...invoice, cycle:'annual'}));
 });

@@ -17,6 +17,7 @@ export type Purchase = {
     status: 'active' | 'returned' | 'kept' | 'cancelled';
     merchant: string;
     serial: string;
+    invoiceNumber?: string;
     receipt: string;
     notes: string;
 };
@@ -27,7 +28,7 @@ export function validate(p: Purchase): string | null {
     if (
         !p ||
         typeof p !== 'object' ||
-        ![p.title, p.merchant, p.serial, p.receipt, p.notes].every(
+        ![p.title, p.merchant, p.serial, p.receipt, p.notes, p.invoiceNumber ?? ''].every(
             (x) => typeof x === 'string' && x.length <= 1000,
         ) ||
         !p.title.trim() ||
@@ -48,9 +49,9 @@ export function validate(p: Purchase): string | null {
         !p.bought ||
         (p.cycle
             ? !p.renewal || p.returnBy || p.warranty
-            : p.renewal || !(p.returnBy || p.warranty))
+            : p.renewal)
     )
-        return 'Set a renewal date or at least one return or warranty deadline.';
+        return 'Check the purchase and renewal dates.';
     for (const d of [p.bought, p.returnBy, p.warranty, p.renewal]) {
         if (d === '') continue;
         if (

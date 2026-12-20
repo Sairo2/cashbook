@@ -57,6 +57,7 @@ async function handle(request: Request) {
                 status,
                 merchant,
                 serial,
+                invoiceNumber,
                 receipt,
                 notes,
             } = body;
@@ -72,6 +73,7 @@ async function handle(request: Request) {
                     status,
                     merchant,
                     serial,
+                    invoiceNumber: invoiceNumber ?? '',
                     receipt,
                     notes,
                 }),
